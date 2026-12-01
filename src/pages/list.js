@@ -7,6 +7,7 @@ import ToolBar from "@/components/ToolBar.vue";
 import TorrentDownloadHeader from "@/components/TorrentDownloadHeader.vue";
 import TorrentDownloadItem from "@/components/TorrentDownloadItem.vue";
 import { magnetLinksWithOptions } from "@/utils/misc";
+import { shiftKeyMixin } from "@/utils/shiftKeyMixin";
 
 const CheckboxHeaderVM = Vue.extend(CheckboxHeader);
 const CheckboxItemVM = Vue.extend(CheckboxItem);
@@ -19,9 +20,12 @@ const LinksPopupVM = Vue.extend(LinksPopup);
 
 export function mountListElement(el) {
   const list = new Vue({
+    mixins: [shiftKeyMixin],
     data() {
       return {
         header: null,
+        table: null,
+        sortHandler: null,
         all: [],
         selected: [],
         popupIndex: 10,
@@ -81,6 +85,12 @@ export function mountListElement(el) {
         }
 
         this.initToolBars(tableContainer);
+
+        if (table && typeof jQuery !== "undefined") {
+          this.table = table;
+          this.sortHandler = () => this.syncAllOrder(table);
+          jQuery(table).bind("sortEnd", this.sortHandler);
+        }
       });
     },
     beforeDestroy() {
@@ -96,6 +106,10 @@ export function mountListElement(el) {
         t.$off("copy");
         t.$off("show");
       });
+
+      if (this.table && this.sortHandler) {
+        jQuery(this.table).unbind("sortEnd", this.sortHandler);
+      }
 
       this.all.splice(0, this.all.length);
       this.selected.splice(0, this.selected.length);
@@ -166,9 +180,29 @@ export function mountListElement(el) {
           },
         }).$mount();
 
-        const _self = this;
+        const _this = this
         checkboxTD.$on("change", function (checked) {
-          _self.onItemSelectChange(checkboxTD, checked);
+          const { all, selected, onItemSelectChange, isShiftPressed } = _this;
+          if (isShiftPressed) {
+            const length = selected.length
+            const last = selected[length - 1]
+
+            if (last) {
+              const i = all.indexOf(checkboxTD);
+              const j = all.indexOf(last);
+              const start = Math.min(i, j);
+              const end = Math.max(i, j) + 1;
+
+              all.slice(start, end).forEach(item => {
+                item.checked = checked;
+                onItemSelectChange(item, checked);
+              })
+            } else {
+              onItemSelectChange(checkboxTD, checked);
+            }
+          } else {
+            onItemSelectChange(checkboxTD, checked);
+          }
         });
         row.insertBefore(checkboxTD.$el, firstCell);
 
@@ -186,6 +220,22 @@ export function mountListElement(el) {
           }).$mount();
           row.insertBefore(bittorrentDownloadTD.$el, sizeCell);
         }
+      },
+      syncAllOrder(table) {
+        const itemByRow = new Map(
+          // map [key, value] return Map
+          this.all.map((item) => [item.$el.closest("tr"), item]),
+        );
+        const ordered = [];
+
+        Array.from(table.tBodies).forEach((body) => {
+          Array.from(body.rows).forEach((row) => {
+            const item = itemByRow.get(row);
+            if (item) ordered.push(item);
+          });
+        });
+
+        this.all.splice(0, this.all.length, ...ordered);
       },
       onSelectAllChange(checked) {
         this.all.forEach(function (item) {

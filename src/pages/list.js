@@ -20,7 +20,7 @@ const LinksPopupVM = Vue.extend(LinksPopup);
 
 export function mountListElement(el) {
   const list = new Vue({
-    mixins: [ shiftKeyMixin ],
+    mixins: [shiftKeyMixin],
     data() {
       return {
         header: null,
@@ -87,9 +87,9 @@ export function mountListElement(el) {
         this.initToolBars(tableContainer);
 
         if (table && typeof jQuery !== "undefined") {
-          this.table = table
-          this.sortHandler =  () => this.syncAllOrder(table)
-          jQuery(table).bind("sortEnd", this.sortHandler)
+          this.table = table;
+          this.sortHandler = () => this.syncAllOrder(table);
+          jQuery(table).bind("sortEnd", this.sortHandler);
         }
       });
     },
@@ -108,7 +108,7 @@ export function mountListElement(el) {
       });
 
       if (this.table && this.sortHandler) {
-        jQuery(this.table).unbind("sortEnd", this.sortHandler)
+        jQuery(this.table).unbind("sortEnd", this.sortHandler);
       }
 
       this.all.splice(0, this.all.length);
@@ -188,14 +188,14 @@ export function mountListElement(el) {
             const last = selected[length - 1]
 
             if (last) {
-              const i = all.indexOf(checkboxTD)
-              const j = all.indexOf(last)
-              const start = Math.min(i, j)
-              const end = Math.max(i, j) + 1
+              const i = all.indexOf(checkboxTD);
+              const j = all.indexOf(last);
+              const start = Math.min(i, j);
+              const end = Math.max(i, j) + 1;
 
               all.slice(start, end).forEach(item => {
                 item.checked = checked;
-                onItemSelectChange(item, checked)
+                onItemSelectChange(item, checked);
               })
             } else {
               onItemSelectChange(checkboxTD, checked);

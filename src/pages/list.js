@@ -24,6 +24,8 @@ export function mountListElement(el) {
     data() {
       return {
         header: null,
+        table: null,
+        sortHandler: null,
         all: [],
         selected: [],
         popupIndex: 10,
@@ -83,6 +85,12 @@ export function mountListElement(el) {
         }
 
         this.initToolBars(tableContainer);
+
+        if (table && typeof jQuery !== "undefined") {
+          this.table = table
+          this.sortHandler =  () => this.syncAllOrder(table)
+          jQuery(table).bind("sortEnd", this.sortHandler)
+        }
       });
     },
     beforeDestroy() {
@@ -98,6 +106,10 @@ export function mountListElement(el) {
         t.$off("copy");
         t.$off("show");
       });
+
+      if (this.table && this.sortHandler) {
+        jQuery(this.table).unbind("sortEnd", this.sortHandler)
+      }
 
       this.all.splice(0, this.all.length);
       this.selected.splice(0, this.selected.length);
@@ -208,6 +220,22 @@ export function mountListElement(el) {
           }).$mount();
           row.insertBefore(bittorrentDownloadTD.$el, sizeCell);
         }
+      },
+      syncAllOrder(table) {
+        const itemByRow = new Map(
+          // map [key, value] return Map
+          this.all.map((item) => [item.$el.closest("tr"), item]),
+        );
+        const ordered = [];
+
+        Array.from(table.tBodies).forEach((body) => {
+          Array.from(body.rows).forEach((row) => {
+            const item = itemByRow.get(row);
+            if (item) ordered.push(item);
+          });
+        });
+
+        this.all.splice(0, this.all.length, ...ordered);
       },
       onSelectAllChange(checked) {
         this.all.forEach(function (item) {

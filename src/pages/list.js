@@ -7,6 +7,7 @@ import ToolBar from "@/components/ToolBar.vue";
 import TorrentDownloadHeader from "@/components/TorrentDownloadHeader.vue";
 import TorrentDownloadItem from "@/components/TorrentDownloadItem.vue";
 import { magnetLinksWithOptions } from "@/utils/misc";
+import { shiftKeyMixin } from "@/utils/shiftKeyMixin";
 
 const CheckboxHeaderVM = Vue.extend(CheckboxHeader);
 const CheckboxItemVM = Vue.extend(CheckboxItem);
@@ -19,6 +20,7 @@ const LinksPopupVM = Vue.extend(LinksPopup);
 
 export function mountListElement(el) {
   const list = new Vue({
+    mixins: [ shiftKeyMixin ],
     data() {
       return {
         header: null,
@@ -166,9 +168,29 @@ export function mountListElement(el) {
           },
         }).$mount();
 
-        const _self = this;
+        const _this = this
         checkboxTD.$on("change", function (checked) {
-          _self.onItemSelectChange(checkboxTD, checked);
+          const { all, selected, onItemSelectChange, isShiftPressed } = _this;
+          if (isShiftPressed) {
+            const length = selected.length
+            const last = selected[length - 1]
+
+            if (last) {
+              const i = all.indexOf(checkboxTD)
+              const j = all.indexOf(last)
+              const start = Math.min(i, j)
+              const end = Math.max(i, j) + 1
+
+              all.slice(start, end).forEach(item => {
+                item.checked = checked;
+                onItemSelectChange(item, checked)
+              })
+            } else {
+              onItemSelectChange(checkboxTD, checked);
+            }
+          } else {
+            onItemSelectChange(checkboxTD, checked);
+          }
         });
         row.insertBefore(checkboxTD.$el, firstCell);
 
